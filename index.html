@@ -342,12 +342,26 @@ body.themed #foot2{color:var(--bgInk)}
 .blogfoot{max-width:720px;margin:20px auto 0;text-align:center;font-size:14px}
 @media(max-width:600px){.post{padding:16px 14px 20px;border-radius:12px}.post h1{font-size:25px}.pbody{font-size:16.5px}}
 .ssr{max-width:720px;margin:0 auto;padding:8px 4px;line-height:1.6}.ssr img{max-width:100%;height:auto}
+
+/* menu: clean, icon-free */
+#navmenu{padding:84px 26px 28px!important;border-left:0!important;display:flex;flex-direction:column}
+#navmenu::before{content:'MENU';position:absolute;top:34px;left:28px;font:600 11px/1 var(--bf,system-ui);letter-spacing:4px;color:#9aa0ab}
+#navmenu a[data-pg]{font-family:var(--hf,inherit)!important;font-size:24px!important;font-weight:600!important;letter-spacing:.2px;padding:15px 4px 15px 16px!important;border-radius:0!important;border-bottom:1px solid #eceef2!important;background:transparent!important;color:#14161c!important;position:relative;min-height:0!important;transition:color .15s,padding .15s}
+#navmenu a[data-pg]:first-of-type{border-top:1px solid #eceef2!important}
+#navmenu a[data-pg]::before{content:'';position:absolute;left:0;top:50%;width:3px;height:0;background:var(--gold);transform:translateY(-50%);transition:height .2s}
+#navmenu a[data-pg]:hover{padding-left:20px!important;background:transparent!important}
+#navmenu a[data-pg].cur{color:var(--gold)!important;background:transparent!important}
+#navmenu a[data-pg].cur::before{height:60%}
+#navmenu a#navphone{margin-top:22px!important;border:0!important;text-align:left!important;padding:6px 4px 6px 16px!important;font-size:15px!important;font-weight:600!important;letter-spacing:.5px;color:#5b6170!important;min-height:0!important}
+#navmenu .btn{border-radius:999px!important;min-height:50px;font-size:15px!important;letter-spacing:.6px}
+#navmenu #navcta{margin-top:14px!important}
+#navmenu .btn.sec,#navmenu #acct .btn,#navmenu #acct button{background:transparent!important;border:1px solid #d5d8df!important;color:#14161c!important}
 </style>
 </head>
 <body>
 <header class="row"><img id="logo" alt="Logo" style="display:none;height:44px;border-radius:8px"><b id="brandfb" style="display:none"></b><div style="flex:1"></div><button id="menubtn" class="menubtn" aria-label="Open menu" aria-expanded="false" onclick="toggleMenu()"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span id="brand" hidden></span><div id="tag" hidden></div><div id="tagm" hidden></div></header>
 <div id="navbk" onclick="toggleMenu(false)"></div>
-<nav id="navmenu" aria-label="Main menu"><a href="#home" data-pg="home">🏠 Home</a><a href="#about" data-pg="about">ℹ️ About Us</a><a href="#services" data-pg="services">🛎 Services Offered</a><a href="#deals" data-pg="deals">🏷 Deals / Promo</a><a id="navphone" href="#" style="display:none"></a><button class="btn" id="navcta" onclick="toggleMenu(false);CTA_GO()">Book Now</button><button class="btn sec" onclick="toggleMenu(false);openLookup()">Check my booking</button><div id="acct"></div></nav>
+<nav id="navmenu" aria-label="Main menu"><a href="#home" data-pg="home">Home</a><a href="#about" data-pg="about">About Us</a><a href="#services" data-pg="services">Services Offered</a><a href="#deals" data-pg="deals">Deals &amp; Promos</a><a id="navphone" href="#" style="display:none"></a><button class="btn" id="navcta" onclick="toggleMenu(false);CTA_GO()">Book Now</button><button class="btn sec" onclick="toggleMenu(false);openLookup()">Check my booking</button><div id="acct"></div></nav>
 <div id="hero" style="display:none"></div><div id="brandbar"></div>
 <main>
 <section class="pg" id="pg-home"><div id="hook"></div><div id="words"></div><div id="promo" style="display:none"></div><div id="feat"></div><div id="why"></div><div id="reviews"></div><div id="faq"></div><div id="cta1"></div></section>
@@ -800,7 +814,7 @@ function blogBody(t) {
 async function loadBlog(hid) {
   if (!hid) return;
   try { BLOG = await G.raw('/rest/v1/blog_posts?owner_id=eq.' + encodeURIComponent(hid) + '&published=eq.true&select=title,slug,summary,body,photo_url,photo_alt,keywords,published_at,updated_at&order=published_at.desc', { anon: true }) || []; } catch (e) { BLOG = []; }
-  const nav = $('#navmenu a[data-pg=deals]'); if (nav && !$('#navmenu a[data-pg=blog]')) nav.insertAdjacentHTML('afterend', '<a href="#blog" data-pg="blog">📰 What&#39;s New</a>');
+  const nav = $('#navmenu a[data-pg=deals]'); if (nav && !$('#navmenu a[data-pg=blog]')) nav.insertAdjacentHTML('afterend', '<a href="#blog" data-pg="blog">What&#39;s New</a>');
   drawBlogList(); if (!BLOG.length) return;
   const f = $('#foot2'); if (f && !$('#blogfoot')) f.insertAdjacentHTML('beforebegin', `<div id="blogfoot" class="blogfoot"><b>What's New</b>${BLOG.slice(0, 3).map(b => `<a href="${esc(blogHref(b.slug))}">${esc(b.title)}</a>`).join('')}</div>`);
 }
@@ -853,7 +867,7 @@ function drawChrome(S, H) {
   { const bb = $('#brandbar'); if (bb) bb.innerHTML = S.tagline ? '<div class="bbtag">' + emphF(esc(S.tagline)) + '</div>' : ''; }
   if (!/^https:\/\//.test(S.logoUrl || '')) { const b = $('#brandfb'); b.textContent = S.brand || ''; b.style.display = 'block'; }
   const ph = H && H.contactPhone ? String(H.contactPhone).trim() : '', n = $('#navphone');
-  if (ph) { n.href = 'tel:' + ph.replace(/[^0-9+]/g, ''); n.textContent = '📞 ' + ph; n.style.display = 'block'; }
+  if (ph) { n.href = 'tel:' + ph.replace(/[^0-9+]/g, ''); n.textContent = 'Call ' + ph; n.style.display = 'block'; }
 }
 const FCARD = (img, title, sub, price, btns) => `<div class="card">${img ? `<div class="imgw"><img src="${esc(img)}" alt=""></div>` : '<div class="ph"></div>'}<div class="b"><div class="row"><b style="font-size:18px">${esc(title)}</b>${price ? `<b>${esc(price)}</b>` : ''}</div>${sub ? `<div class="mute" style="margin:4px 0 10px">${esc(sub)}</div>` : ''}<div class="acts">${btns}</div></div></div>`;
 function drawHome(H, hid) {

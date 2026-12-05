@@ -328,6 +328,15 @@ header img#logo{margin-left:0!important;border-radius:0!important;background:tra
 #foot2 .fcopy{font-size:13px;opacity:.8}
 body.themed #foot2{color:var(--bgInk)}
 @media(max-width:760px){#foot2{margin-bottom:96px}}
+.blogg .bcard{display:block;color:var(--ink);text-decoration:none}.bcard h3{margin:6px 0 4px;font-size:19px;line-height:1.3}.bcard p{margin:0 0 8px}.bcard .rm{color:var(--gold);font-weight:700;font-size:14px}
+.post{max-width:720px;margin:8px auto 0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 18px 24px}
+.post h1{font-size:30px;line-height:1.2;margin:10px 0 8px}.post .pimg{width:100%;max-height:440px;object-fit:cover;border-radius:12px;margin:16px 0 4px;display:block}
+.pbody{font-size:17px;line-height:1.75}.pbody h2{font-size:23px;margin:26px 0 6px}.pbody h3{font-size:19px;margin:20px 0 4px}.pbody p{margin:0 0 16px}.pbody ul{margin:0 0 16px;padding-left:22px}
+.crumbs a,.more a,.blogfoot a{color:var(--gold);text-decoration:none;font-weight:600}.crumbs{font-size:14px}
+.pcta{margin-top:24px;padding:18px;border-radius:14px;background:var(--bg);text-align:center}.pcta p{margin:6px 0 12px}
+.more{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}.more a,.blogfoot a{display:block;margin-top:8px}
+.blogfoot{max-width:720px;margin:20px auto 0;text-align:center;font-size:14px}
+@media(max-width:600px){.post{padding:16px 14px 20px;border-radius:12px}.post h1{font-size:25px}.pbody{font-size:16.5px}}
 </style>
 </head>
 <body>
@@ -340,6 +349,7 @@ body.themed #foot2{color:var(--bgInk)}
 <section class="pg" id="pg-about" style="display:none"><section id="about" style="display:none"></section><div id="mv"></div><div id="map"></div><div id="calsec"></div><div id="privacy"></div><div id="chat"></div><div id="cta2"></div></section>
 <section class="pg" id="pg-services" style="display:none"><div class="coll" id="svch"><small>WHAT WE OFFER</small><h2>Services Offered</h2></div><div id="amstrip"></div><div class="coll" id="coll"><small>OUR COLLECTION</small><h2>Exceptional Properties</h2></div><div id="list" class="grid"></div><div id="lst"></div><div id="svc"></div><div id="prd"></div><div id="empty" class="empty" style="display:none">Nothing is listed yet.</div></section>
 <section class="pg" id="pg-deals" style="display:none"><div id="deals"></div></section>
+<section class="pg" id="pg-blog" style="display:none"><div id="blog"></div></section>
 <div id="foot" class="mute" style="text-align:center;margin:28px 0 8px;white-space:pre-wrap"></div><div id="foot2"></div></main>
 
 <div id="ov" class="overlay"><div class="sheet" id="sheet"></div></div>
@@ -511,7 +521,10 @@ async function init() {
   window.HOST_ID = hid; window.HOST_H = H; drawChrome(S, H);
   drawSite(H, hid);
   drawExtras(hid);
-  drawHome(H, hid); drawAbout(H, hid); drawDeals(H, hid); goPage(location.hash.replace('#', ''));
+  drawHome(H, hid); drawAbout(H, hid); drawDeals(H, hid);
+  window.BASE_TITLE = document.title; window.BASE_DESC = String(S.seoDescription || (H && H.tagline) || S.tagline || '').replace(/\*/g, '').slice(0, 200); setMeta('name', 'description', window.BASE_DESC);
+  if (blogQS().get('post')) { await loadBlog(hid); if (!blogRoute()) goPage(location.hash.replace('#', '')); }
+  else { const h0 = location.hash.replace('#', ''); goPage(h0); loadBlog(hid).then(() => { if (h0 === 'blog' && window.CUR_PAGE === 'home') goPage('blog'); }); }
   if (!DATA.units.length && !(DATA.listings || []).length && !(DATA.services || []).length && !(DATA.products || []).length) $('#empty').style.display = 'block';
   if (!DATA.units.length) { $('#list').style.display = 'none'; $('#coll').style.display = 'none'; return; }
   if (!(String(DATA.settings.showUnits).toLowerCase() === 'true')) { $('#list').style.display = 'none'; $('#coll').style.display = 'none'; return; }
@@ -761,15 +774,71 @@ const ICO = {
   mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 7 9 6 9-6"/></svg>'
 };
 
+// ===== Blog (list + single post with SEO tags) =====
+let BLOG = [];
+const blogQS = () => new URLSearchParams(location.search);
+function blogHref(slug) { const q = blogQS(); q.delete('post'); ['unit', 'listing', 'service'].forEach(k => q.delete(k)); if (slug) q.set('post', slug); const s = q.toString(); return location.pathname + (s ? '?' + s : '') + (slug ? '' : '#blog'); }
+function setMeta(attr, key, val) { let m = document.head.querySelector('meta[' + attr + '="' + key + '"]'); if (!val) { if (m) m.remove(); return; } if (!m) { m = document.createElement('meta'); m.setAttribute(attr, key); document.head.appendChild(m); } m.setAttribute('content', val); }
+function setCanon(href) { let l = document.head.querySelector('link[rel=canonical]'); if (!l) { l = document.createElement('link'); l.rel = 'canonical'; document.head.appendChild(l); } l.href = href; }
+function setLd(id, obj) { let s = document.getElementById(id); if (!obj) { if (s) s.remove(); return; } if (!s) { s = document.createElement('script'); s.type = 'application/ld+json'; s.id = id; document.head.appendChild(s); } s.textContent = JSON.stringify(obj).replace(/</g, '\\u003c'); }
+const blogDate = d => d ? new Date(d).toLocaleDateString('en-US', { timeZone: 'Asia/Manila', month: 'long', day: 'numeric', year: 'numeric' }) : '';
+const blogMins = t => Math.max(1, Math.round((String(t || '').trim().match(/\S+/g) || []).length / 200));
+function blogBody(t) {
+  const hd = l => { const m = l.match(/^(#{2,3})\s+(.+)$/); return m ? (m[1].length === 2 ? `<h2>${esc(m[2])}</h2>` : `<h3>${esc(m[2])}</h3>`) : null; };
+  const para = lines => { if (!lines.length) return ''; if (lines.every(l => /^[-*•]\s+/.test(l))) return '<ul>' + lines.map(l => `<li>${esc(l.replace(/^[-*•]\s+/, ''))}</li>`).join('') + '</ul>'; return `<p>${lines.map(esc).join('<br>')}</p>`; };
+  return String(t || '').replace(/\r\n/g, '\n').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).map(b => {
+    const lines = b.split('\n').map(l => l.trim()), h = hd(lines[0]);
+    return h ? h + para(lines.slice(1)) : para(lines);
+  }).join('');
+}
+async function loadBlog(hid) {
+  if (!hid) return;
+  try { BLOG = await G.raw('/rest/v1/blog_posts?owner_id=eq.' + encodeURIComponent(hid) + '&published=eq.true&select=title,slug,summary,body,photo_url,photo_alt,keywords,published_at,updated_at&order=published_at.desc', { anon: true }) || []; } catch (e) { BLOG = []; }
+  if (!BLOG.length) return;
+  const nav = $('#navmenu a[data-pg=deals]'); if (nav && !$('#navmenu a[data-pg=blog]')) nav.insertAdjacentHTML('afterend', '<a href="#blog" data-pg="blog">📰 Blog</a>');
+  drawBlogList();
+  const f = $('#foot2'); if (f && !$('#blogfoot')) f.insertAdjacentHTML('beforebegin', `<div id="blogfoot" class="blogfoot"><b>Latest from our blog</b>${BLOG.slice(0, 3).map(b => `<a href="${esc(blogHref(b.slug))}">${esc(b.title)}</a>`).join('')}</div>`);
+}
+function drawBlogList() {
+  const name = (window.HOST_H && window.HOST_H.businessName) || DATA.settings.brand || '';
+  $('#blog').innerHTML = `<div class="coll sect"><small>BLOG</small><h2>Tips &amp; news${name ? ' from ' + esc(name) : ''}</h2></div><div class="grid blogg">` + BLOG.map(b => `<a class="card bcard" href="${esc(blogHref(b.slug))}">${b.photo_url ? `<div class="imgw"><img src="${esc(b.photo_url)}" alt="${esc(b.photo_alt || b.title)}" loading="lazy"></div>` : ''}<div class="b"><div class="mute">${esc(blogDate(b.published_at))} · ${blogMins(b.body)} min read</div><h3>${esc(b.title)}</h3><p class="mute">${esc(b.summary || String(b.body).slice(0, 150) + '…')}</p><span class="rm">Read more →</span></div></a>`).join('') + '</div>';
+}
+function drawPost(b) {
+  const H = window.HOST_H || {}, name = H.businessName || DATA.settings.brand || '', url = location.origin + blogHref(b.slug), desc = (b.summary || String(b.body).replace(/\s+/g, ' ').slice(0, 155)).trim();
+  $('#blog').innerHTML = `<article class="post" itemscope itemtype="https://schema.org/BlogPosting"><nav class="crumbs" aria-label="Breadcrumb"><a href="${esc(blogHref(''))}" onclick="event.preventDefault();showBlogList()">← All blog posts</a></nav>
+    <h1 itemprop="headline">${esc(b.title)}</h1><div class="mute">${name ? 'By ' + esc(name) + ' · ' : ''}<time itemprop="datePublished" datetime="${esc(b.published_at)}">${esc(blogDate(b.published_at))}</time> · ${blogMins(b.body)} min read</div>
+    ${b.photo_url ? `<img class="pimg" itemprop="image" src="${esc(b.photo_url)}" alt="${esc(b.photo_alt || b.title)}">` : ''}
+    <div class="pbody" itemprop="articleBody">${blogBody(b.body)}</div>
+    <div class="pcta"><b>Have a question?</b><p class="mute">Message ${esc(name || 'us')} and we will be happy to help.</p><button class="btn" onclick="window.CTA_GO && CTA_GO()" style="width:auto;padding:12px 26px">${esc(($('#navcta') || {}).textContent || 'Contact us')}</button></div>
+    ${BLOG.length > 1 ? `<div class="more"><b>More posts</b>${BLOG.filter(x => x.slug !== b.slug).slice(0, 3).map(x => `<a href="${esc(blogHref(x.slug))}">${esc(x.title)}</a>`).join('')}</div>` : ''}</article>`;
+  document.title = b.title + (name ? ' | ' + name : '');
+  setMeta('name', 'description', desc); setMeta('name', 'keywords', b.keywords || '');
+  setMeta('property', 'og:type', 'article'); setMeta('property', 'og:title', b.title); setMeta('property', 'og:description', desc); setMeta('property', 'og:url', url); setMeta('property', 'og:image', b.photo_url || ''); setMeta('property', 'og:site_name', name);
+  setMeta('name', 'twitter:card', b.photo_url ? 'summary_large_image' : 'summary'); setCanon(url);
+  setLd('ld-post', { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'BlogPosting', headline: b.title, description: desc, image: b.photo_url ? [b.photo_url] : undefined, datePublished: b.published_at, dateModified: b.updated_at || b.published_at, keywords: b.keywords || undefined, wordCount: (String(b.body).match(/\S+/g) || []).length, mainEntityOfPage: url, url, author: { '@type': 'Organization', name }, publisher: { '@type': 'Organization', name, logo: /^https:\/\//.test(DATA.settings.logoUrl || '') ? { '@type': 'ImageObject', url: DATA.settings.logoUrl } : undefined } },
+    { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: name || 'Home', item: location.origin + blogHref('').replace(/#blog$/, '') }, { '@type': 'ListItem', position: 2, name: 'Blog', item: location.origin + blogHref('') }, { '@type': 'ListItem', position: 3, name: b.title, item: url }] }] });
+}
+function showBlogList() { try { history.pushState(null, '', blogHref('')); } catch (e) { } blogReset(); drawBlogList(); goPage('blog'); }
+function blogReset() { document.title = window.BASE_TITLE || document.title; ['og:type', 'og:title', 'og:description', 'og:url', 'og:image'].forEach(k => setMeta('property', k, '')); setMeta('name', 'keywords', ''); setMeta('name', 'description', window.BASE_DESC || ''); setLd('ld-post', null); const l = document.head.querySelector('link[rel=canonical]'); if (l) l.remove(); }
+function blogRoute() {
+  const slug = blogQS().get('post'); if (!slug) return false;
+  const b = BLOG.find(x => x.slug === slug);
+  if (!b) { $('#blog').innerHTML = `<div class="card" style="padding:20px;text-align:center"><b>Sorry, this post is not available.</b><p><a href="${esc(blogHref(''))}">See all blog posts</a></p></div>`; goPage('blog', true); return true; }
+  drawPost(b); goPage('blog', true); return true;
+}
+window.addEventListener('popstate', () => { if (!blogRoute()) { blogReset(); if (BLOG.length) drawBlogList(); goPage(location.hash.replace('#', '')); } });
+
 // ===== 4-page navigation, Home extras, About extras, Deals page =====
-const PAGES = ['home', 'about', 'services', 'deals'];
+const PAGES = ['home', 'about', 'services', 'deals', 'blog'];
 function toggleMenu(on) { const m = $('#navmenu'), b = $('#navbk'), btn = $('#menubtn'); const v = on === undefined ? !m.classList.contains('on') : !!on; m.classList.toggle('on', v); b.classList.toggle('on', v); if (btn) btn.setAttribute('aria-expanded', v ? 'true' : 'false'); }
-function goPage(p) {
-  if (PAGES.indexOf(p) < 0) p = 'home';
+function goPage(p, keep) {
+  if (PAGES.indexOf(p) < 0 || (p === 'blog' && !BLOG.length && !keep)) p = 'home';
+  if (!keep && blogQS().get('post')) { try { const q = blogQS(); q.delete('post'); const qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + '#' + p); } catch (e) { } blogReset(); if (BLOG.length) drawBlogList(); }
   PAGES.forEach(x => { const e = document.getElementById('pg-' + x); if (e) e.style.display = x === p ? 'block' : 'none'; });
   const h = $('#hero'); if (h) h.style.display = (p === 'home' && window.HERO_ON) ? 'flex' : 'none';
   document.querySelectorAll('#navmenu a[data-pg]').forEach(a => a.classList.toggle('cur', a.dataset.pg === p));
-  if (location.hash.replace('#', '') !== p) { try { history.replaceState(null, '', location.pathname + location.search + '#' + p); } catch (e) { } }
+  if (!keep && location.hash.replace('#', '') !== p) { try { history.replaceState(null, '', location.pathname + location.search + '#' + p); } catch (e) { } }
   window.scrollTo({ top: 0 }); window.CUR_PAGE = p;
 }
 window.addEventListener('hashchange', () => { toggleMenu(false); goPage(location.hash.replace('#', '')); });

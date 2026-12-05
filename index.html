@@ -337,6 +337,7 @@ body.themed #foot2{color:var(--bgInk)}
 .more{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}.more a,.blogfoot a{display:block;margin-top:8px}
 .blogfoot{max-width:720px;margin:20px auto 0;text-align:center;font-size:14px}
 @media(max-width:600px){.post{padding:16px 14px 20px;border-radius:12px}.post h1{font-size:25px}.pbody{font-size:16.5px}}
+.ssr{max-width:720px;margin:0 auto;padding:8px 4px;line-height:1.6}.ssr img{max-width:100%;height:auto}
 </style>
 </head>
 <body>
@@ -482,6 +483,7 @@ let DATA, unit, blocked = new Set(), hol = {}, start = null, end = null, view = 
 
 let guests = 1, pets = false, addonIds = new Set();
 
+window.SSR = !!document.getElementById('ssr'); { const x = document.getElementById('ssr'); if (x) x.remove(); }
 init();
 async function init() {
   try { DATA = await run('publicData'); } catch (e) { $('#list').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; return; }
@@ -491,7 +493,7 @@ async function init() {
   if (hid) DATA.units = DATA.units.filter(u => String(u.ownerId) === hid);
   if (H) { if (H.businessName) DATA.settings.brand = H.businessName; if (H.tagline) DATA.settings.tagline = H.tagline; if (/^https:\/\//.test(H.logoUrl || '')) DATA.settings.logoUrl = H.logoUrl; }
   const S = DATA.settings, on = k => String(S[k]).toLowerCase() === 'true', ok = c => /^#[0-9a-fA-F]{6}$/.test(c || ''), rs = document.documentElement.style;
-  document.title = S.seoTitle || S.brand; $('#brand').textContent = S.brand; $('#tag').innerHTML = emphF(esc(S.tagline || '')); $('#tagm').innerHTML = $('#tag').innerHTML; $('#foot').textContent = S.contact || '';
+  if (!window.SSR) document.title = S.seoTitle || S.brand; $('#brand').textContent = S.brand; $('#tag').innerHTML = emphF(esc(S.tagline || '')); $('#tagm').innerHTML = $('#tag').innerHTML; $('#foot').textContent = S.contact || '';
   if (/^https:\/\//.test(S.logoUrl || '')) { const lg = $('#logo'); lg.src = S.logoUrl; lg.style.display = 'block'; }
   document.documentElement.setAttribute('data-theme', S.theme === 'dark' ? 'dark' : 'light');
   if (ok(S.accent)) rs.setProperty('--gold', S.accent);
@@ -522,7 +524,7 @@ async function init() {
   drawSite(H, hid);
   drawExtras(hid);
   drawHome(H, hid); drawAbout(H, hid); drawDeals(H, hid);
-  window.BASE_TITLE = document.title; window.BASE_DESC = String(S.seoDescription || (H && H.tagline) || S.tagline || '').replace(/\*/g, '').slice(0, 200); setMeta('name', 'description', window.BASE_DESC);
+  window.BASE_TITLE = document.title; window.BASE_DESC = (document.querySelector('meta[name=description]') || {}).content || String(S.seoDescription || (H && H.tagline) || S.tagline || '').replace(/\*/g, '').slice(0, 200); if (!document.querySelector('meta[name=description]')) setMeta('name', 'description', window.BASE_DESC);
   if (blogQS().get('post')) { await loadBlog(hid); if (!blogRoute()) goPage(location.hash.replace('#', '')); }
   else { const h0 = location.hash.replace('#', ''); goPage(h0); loadBlog(hid).then(() => { if (h0 === 'blog' && window.CUR_PAGE === 'home') goPage('blog'); }); }
   if (!DATA.units.length && !(DATA.listings || []).length && !(DATA.services || []).length && !(DATA.products || []).length) $('#empty').style.display = 'block';

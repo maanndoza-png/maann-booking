@@ -305,12 +305,14 @@ body.themed .dl-hero,body.themed .dl-hero h2,body.themed .dl-hero p,body.themed 
 header img#logo{width:75vw!important;max-width:75vw!important;height:auto!important;max-height:84px}
 #brandfb{font-size:24px;max-width:75vw}
 }
-#navmenu{background:#0b1226!important;color:#fff!important;border-left:1px solid rgba(255,255,255,.08)}
-#navmenu a{color:#fff!important}
-#navmenu a.cur{color:var(--onGold,#1f1a05)!important}
-#navmenu a#navphone{border-color:rgba(255,255,255,.3)!important}
-#navmenu .btn.sec,#navmenu #acct .btn,#navmenu #acct button{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.4)!important}
-#navmenu #acct,#navmenu #acct *{color:#fff}
+#navmenu{background:#ffffff!important;color:#14161c!important;border-left:5px solid var(--gold);box-shadow:-12px 0 48px rgba(0,0,0,.55)!important}
+#navbk{background:rgba(0,0,0,.62)!important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#navmenu a{color:#14161c!important;border-bottom:1px solid #eceef2;border-radius:10px}
+#navmenu a[data-pg]:hover{background:#f4f5f8}
+#navmenu a.cur{background:var(--gold)!important;color:var(--onGold,#1f1a05)!important;border-bottom-color:transparent}
+#navmenu a#navphone{border:1px solid #cfd3db!important;color:#14161c!important}
+#navmenu .btn.sec,#navmenu #acct .btn,#navmenu #acct button{background:#f2f3f6!important;color:#14161c!important;border:1px solid #cfd3db!important}
+#navmenu #acct,#navmenu #acct *{color:#14161c}
 
 /* logo float + glow, footer owner + copyright */
 header,header.row{background:transparent!important;border-bottom:0!important;box-shadow:none!important;position:relative!important;padding-left:4px!important}
@@ -797,17 +799,17 @@ function blogBody(t) {
 async function loadBlog(hid) {
   if (!hid) return;
   try { BLOG = await G.raw('/rest/v1/blog_posts?owner_id=eq.' + encodeURIComponent(hid) + '&published=eq.true&select=title,slug,summary,body,photo_url,photo_alt,keywords,published_at,updated_at&order=published_at.desc', { anon: true }) || []; } catch (e) { BLOG = []; }
-  const nav = $('#navmenu a[data-pg=deals]'); if (nav && !$('#navmenu a[data-pg=blog]')) nav.insertAdjacentHTML('afterend', '<a href="#blog" data-pg="blog">📰 Blog</a>');
+  const nav = $('#navmenu a[data-pg=deals]'); if (nav && !$('#navmenu a[data-pg=blog]')) nav.insertAdjacentHTML('afterend', '<a href="#blog" data-pg="blog">📰 What&#39;s New</a>');
   drawBlogList(); if (!BLOG.length) return;
-  const f = $('#foot2'); if (f && !$('#blogfoot')) f.insertAdjacentHTML('beforebegin', `<div id="blogfoot" class="blogfoot"><b>Latest from our blog</b>${BLOG.slice(0, 3).map(b => `<a href="${esc(blogHref(b.slug))}">${esc(b.title)}</a>`).join('')}</div>`);
+  const f = $('#foot2'); if (f && !$('#blogfoot')) f.insertAdjacentHTML('beforebegin', `<div id="blogfoot" class="blogfoot"><b>What's New</b>${BLOG.slice(0, 3).map(b => `<a href="${esc(blogHref(b.slug))}">${esc(b.title)}</a>`).join('')}</div>`);
 }
 function drawBlogList() {
   const name = (window.HOST_H && window.HOST_H.businessName) || DATA.settings.brand || '';
-  $('#blog').innerHTML = `<div class="coll sect"><small>BLOG</small><h2>Tips &amp; news${name ? ' from ' + esc(name) : ''}</h2></div>` + (BLOG.length ? '' : '<div class="card" style="padding:22px;text-align:center"><b>No posts yet.</b><p class="mute" style="margin:6px 0 0">Check back soon for tips and news.</p></div>') + `<div class="grid blogg">` + BLOG.map(b => `<a class="card bcard" href="${esc(blogHref(b.slug))}">${b.photo_url ? `<div class="imgw"><img src="${esc(b.photo_url)}" alt="${esc(b.photo_alt || b.title)}" loading="lazy"></div>` : ''}<div class="b"><div class="mute">${esc(blogDate(b.published_at))} · ${blogMins(b.body)} min read</div><h3>${esc(b.title)}</h3><p class="mute">${esc(b.summary || String(b.body).slice(0, 150) + '…')}</p><span class="rm">Read more →</span></div></a>`).join('') + '</div>';
+  $('#blog').innerHTML = `<div class="coll sect"><small>WHAT'S NEW</small><h2>What's New${name ? ' at ' + esc(name) : ''}</h2></div>` + (BLOG.length ? '' : '<div class="card" style="padding:22px;text-align:center"><b>No posts yet.</b><p class="mute" style="margin:6px 0 0">Check back soon for tips and news.</p></div>') + `<div class="grid blogg">` + BLOG.map(b => `<a class="card bcard" href="${esc(blogHref(b.slug))}">${b.photo_url ? `<div class="imgw"><img src="${esc(b.photo_url)}" alt="${esc(b.photo_alt || b.title)}" loading="lazy"></div>` : ''}<div class="b"><div class="mute">${esc(blogDate(b.published_at))} · ${blogMins(b.body)} min read</div><h3>${esc(b.title)}</h3><p class="mute">${esc(b.summary || String(b.body).slice(0, 150) + '…')}</p><span class="rm">Read more →</span></div></a>`).join('') + '</div>';
 }
 function drawPost(b) {
   const H = window.HOST_H || {}, name = H.businessName || DATA.settings.brand || '', url = location.origin + blogHref(b.slug), desc = (b.summary || String(b.body).replace(/\s+/g, ' ').slice(0, 155)).trim();
-  $('#blog').innerHTML = `<article class="post" itemscope itemtype="https://schema.org/BlogPosting"><nav class="crumbs" aria-label="Breadcrumb"><a href="${esc(blogHref(''))}" onclick="event.preventDefault();showBlogList()">← All blog posts</a></nav>
+  $('#blog').innerHTML = `<article class="post" itemscope itemtype="https://schema.org/BlogPosting"><nav class="crumbs" aria-label="Breadcrumb"><a href="${esc(blogHref(''))}" onclick="event.preventDefault();showBlogList()">← All What's New posts</a></nav>
     <h1 itemprop="headline">${esc(b.title)}</h1><div class="mute">${name ? 'By ' + esc(name) + ' · ' : ''}<time itemprop="datePublished" datetime="${esc(b.published_at)}">${esc(blogDate(b.published_at))}</time> · ${blogMins(b.body)} min read</div>
     ${b.photo_url ? `<img class="pimg" itemprop="image" src="${esc(b.photo_url)}" alt="${esc(b.photo_alt || b.title)}">` : ''}
     <div class="pbody" itemprop="articleBody">${blogBody(b.body)}</div>
@@ -819,14 +821,14 @@ function drawPost(b) {
   setMeta('name', 'twitter:card', b.photo_url ? 'summary_large_image' : 'summary'); setCanon(url);
   setLd('ld-post', { '@context': 'https://schema.org', '@graph': [
     { '@type': 'BlogPosting', headline: b.title, description: desc, image: b.photo_url ? [b.photo_url] : undefined, datePublished: b.published_at, dateModified: b.updated_at || b.published_at, keywords: b.keywords || undefined, wordCount: (String(b.body).match(/\S+/g) || []).length, mainEntityOfPage: url, url, author: { '@type': 'Organization', name }, publisher: { '@type': 'Organization', name, logo: /^https:\/\//.test(DATA.settings.logoUrl || '') ? { '@type': 'ImageObject', url: DATA.settings.logoUrl } : undefined } },
-    { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: name || 'Home', item: location.origin + blogHref('').replace(/#blog$/, '') }, { '@type': 'ListItem', position: 2, name: 'Blog', item: location.origin + blogHref('') }, { '@type': 'ListItem', position: 3, name: b.title, item: url }] }] });
+    { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: name || 'Home', item: location.origin + blogHref('').replace(/#blog$/, '') }, { '@type': 'ListItem', position: 2, name: "What's New", item: location.origin + blogHref('') }, { '@type': 'ListItem', position: 3, name: b.title, item: url }] }] });
 }
 function showBlogList() { try { history.pushState(null, '', blogHref('')); } catch (e) { } blogReset(); drawBlogList(); goPage('blog'); }
 function blogReset() { document.title = window.BASE_TITLE || document.title; ['og:type', 'og:title', 'og:description', 'og:url', 'og:image'].forEach(k => setMeta('property', k, '')); setMeta('name', 'keywords', ''); setMeta('name', 'description', window.BASE_DESC || ''); setLd('ld-post', null); const l = document.head.querySelector('link[rel=canonical]'); if (l) l.remove(); }
 function blogRoute() {
   const slug = blogQS().get('post'); if (!slug) return false;
   const b = BLOG.find(x => x.slug === slug);
-  if (!b) { $('#blog').innerHTML = `<div class="card" style="padding:20px;text-align:center"><b>Sorry, this post is not available.</b><p><a href="${esc(blogHref(''))}">See all blog posts</a></p></div>`; goPage('blog', true); return true; }
+  if (!b) { $('#blog').innerHTML = `<div class="card" style="padding:20px;text-align:center"><b>Sorry, this post is not available.</b><p><a href="${esc(blogHref(''))}">See all What's New posts</a></p></div>`; goPage('blog', true); return true; }
   drawPost(b); goPage('blog', true); return true;
 }
 window.addEventListener('popstate', () => { if (!blogRoute()) { blogReset(); if (BLOG.length) drawBlogList(); goPage(location.hash.replace('#', '')); } });

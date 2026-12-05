@@ -41,7 +41,7 @@ export function buildSeo(H, url) {
       keywords: plain(post.keywords) || undefined, wordCount: (String(post.body || '').match(/\S+/g) || []).length, mainEntityOfPage: canon, url: canon,
       author: { '@id': home + '#business' }, publisher: { '@id': home + '#business' }
     }, { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name, item: home }, { '@type': 'ListItem', position: 2, name: plain(post.title), item: canon }] }];
-    html = `<article><p><a href="${esc(home)}">${esc(name)}</a> › Latest updates</p><h1>${esc(plain(post.title))}</h1><p>${esc(String(post.publishedAt || '').slice(0, 10))}</p>${image ? `<img src="${esc(image)}" alt="${esc(plain(post.photoAlt) || plain(post.title))}" width="720">` : ''}${bodyHtml(post.body)}</article>`;
+    html = `<article><p><a href="${esc(home)}">${esc(name)}</a> › What's New</p><h1>${esc(plain(post.title))}</h1><p>${esc(String(post.publishedAt || '').slice(0, 10))}</p>${image ? `<img src="${esc(image)}" alt="${esc(plain(post.photoAlt) || plain(post.title))}" width="720">` : ''}${bodyHtml(post.body)}</article>`;
   } else {
     canon = home; title = name + (plain(H.tagline) ? ' | ' + plain(H.tagline) : (words.length ? ' | ' + words.slice(0, 3).join(', ') : ''));
     desc = cut([S.hook, S.hookSub, H.about].map(plain).filter(Boolean).join('. '), 160); image = https(S.bgUrl) || https(H.logoUrl);
@@ -53,7 +53,7 @@ export function buildSeo(H, url) {
       + (H.about ? `<h2>About ${esc(name)}</h2>${bodyHtml(H.about)}` : '')
       + (S.mission ? `<h3>Mission</h3><p>${esc(plain(S.mission))}</p>` : '') + (S.vision ? `<h3>Vision</h3><p>${esc(plain(S.vision))}</p>` : '')
       + (faq.length ? `<h2>Frequently asked questions</h2>${faq.map(f => `<h3>${esc(plain(f.q))}</h3><p>${esc(plain(f.a))}</p>`).join('')}` : '')
-      + (posts.length ? `<h2>Latest updates</h2><ul>${posts.slice(0, 20).map(p => `<li><a href="${esc(postUrl(origin, H, p.slug))}">${esc(plain(p.title))}</a>${p.summary ? ' · ' + esc(cut(p.summary, 160)) : ''}</li>`).join('')}</ul>` : '')
+      + (posts.length ? `<h2>What's New</h2><ul>${posts.slice(0, 20).map(p => `<li><a href="${esc(postUrl(origin, H, p.slug))}">${esc(plain(p.title))}</a>${p.summary ? ' · ' + esc(cut(p.summary, 160)) : ''}</li>`).join('')}</ul>` : '')
       + `<h2>Contact</h2><p>${[area && 'Location: ' + esc(area), plain(H.contactPhone) && 'Phone: ' + esc(plain(H.contactPhone)), plain(H.contactEmail) && 'Email: ' + esc(plain(H.contactEmail))].filter(Boolean).join(' · ')}</p>`;
   }
   const head = [

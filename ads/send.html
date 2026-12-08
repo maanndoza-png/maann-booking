@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>Sending images</title><body style="font:16px system-ui;padding:20px">Sending images to the composer…
+<script>
+(async () => {
+  const names = (new URLSearchParams(location.search).get('f') || '').split(',').filter(Boolean);
+  const files = [];
+  for (const n of names) { const r = await fetch('/ads/' + n); files.push({ name: n, type: r.headers.get('content-type') || 'image/png', buf: await r.arrayBuffer() }); }
+  if (window.opener) { window.opener.postMessage({ slambookAds: files }, 'https://business.facebook.com', files.map(f => f.buf)); document.body.textContent = 'Sent ' + files.length + ' image(s). You can close this tab.'; setTimeout(() => window.close(), 800); }
+  else document.body.textContent = 'No composer window found.';
+})();
+</script>

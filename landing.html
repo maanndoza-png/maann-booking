@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1393821696001655');fbq('track','PageView');document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href="#start"],a[href*="m.me"],a[href*="messenger"],a[href*="wa.me"],a[href^="mailto:"],[data-track="lead"]');if(a)fbq('track','Lead');var b=e.target.closest&&e.target.closest('#to2,#paygo');if(b){if(b.id==='to2')fbq('track','InitiateCheckout');else fbq('track','Purchase',{value:1999,currency:'PHP'});}});</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1393821696001655');fbq('track','PageView');document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="m.me"],a[href*="messenger"],a[href*="wa.me"],a[href^="mailto:"],[data-track="lead"]');if(a)fbq('track','Contact');});
+</script>
 <meta charset="utf-8">
 <title>SlamBook D.I.Y Website Builder</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -654,6 +655,7 @@ $("#to2").addEventListener("click",function(){var er=$("#e1");er.textContent="";
  if(n.length<2){er.textContent="Please enter your full name.";return}
  if(!/^[+0-9][0-9 ()-]{6,}$/.test(m)){er.textContent="Please enter a valid mobile number.";return}
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){er.textContent="Please enter a valid email address.";return}
+ if(window.fbq){fbq('track','Lead',{content_name:'SlamBook D.I.Y Website Builder',value:1999,currency:'PHP'});fbq('track','InitiateCheckout',{content_name:'SlamBook D.I.Y Website Builder',value:1999,currency:'PHP'})}
  $("#st1").hidden=true;$("#st2").hidden=false;setStep(2);$("#checkout").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})});
 $("#back1").addEventListener("click",function(){$("#st2").hidden=true;$("#st1").hidden=false;setStep(1)});
 f.addEventListener("submit",function(e){e.preventDefault();var er=$("#e2"),go=$("#paygo");er.textContent="";
@@ -663,6 +665,7 @@ f.addEventListener("submit",function(e){e.preventDefault();var er=$("#e2"),go=$(
  go.disabled=true;go.textContent="Sending...";
  fetch(ORDER_URL,{method:"POST",body:new FormData(f)}).then(function(r){return r.json().catch(function(){return{ok:false}})}).then(function(j){
   if(!j.ok){var t={proof_type:"Please attach a photo (JPG, PNG, WEBP) or a PDF.",proof_size:"The file is too big. Please use one under 5 MB.",too_many:"Too many tries. Please wait a while and try again."};er.textContent=t[j.reason]||"Could not send. Please check your internet and try again.";go.disabled=false;go.textContent="Send my payment";return}
+  if(window.fbq){fbq('track','Purchase',{content_name:'SlamBook D.I.Y Website Builder',value:1999,currency:'PHP'},{eventID:String(j.ref||'')})}
   f.hidden=true;$("#st3").hidden=false;setStep(3);$("#payref").textContent=j.ref;
   $("#paymsg").textContent=j.customerEmailed?"We sent a confirmation to your email. Please keep your reference number.":"We received your payment. Please keep your reference number; your email confirmation may take a little while.";
   if(MESSENGER_LINK){var a=$("#paymsgr");a.href=MESSENGER_LINK;a.hidden=false}

@@ -1,1 +1,9 @@
 # maann-booking
+
+## Lighthouse and affiliates
+
+- Share `landing.html?ref=CODE` or `admin.html?ref=CODE`. The code (`ref.js`) is kept 90 days, first code wins, and is saved with the host sign-up or the SlamBook order.
+- `supabase/lighthouse.sql` queues `user.signed_up` for new hosts and `payment.received` for approved unlocks (amount entered on approval) and SlamBook orders whose `status` is set to `paid`. A job signs and sends them every 5 minutes. Guests' bookings are never sent.
+- The signing key lives only in Supabase Vault as `lighthouse_signing_key`. The app id in Lighthouse is `booking`.
+- See what is waiting or failing: `select id, sent_at, attempts, last_error from app_private.lighthouse_outbox order by created_at desc;`
+- `supabase/functions/slambook-order` is the source of that Edge Function. Run the SQL before deploying it, with JWT verification off.

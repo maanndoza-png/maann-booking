@@ -268,6 +268,7 @@ div[style*="padding:18px 24px"],div[style*="padding:32px 24px"]{padding-left:20p
 <div style="margin-top:14px"><button type="button" onclick="closePay()" style="background:none;border:1px solid #3a4676;color:#eef0fa;border-radius:999px;padding:12px 22px;font-size:16px;cursor:pointer">Close</button></div>
 </div>
 </div></div>
+<script src="ref.js"></script>
 <script>
 var MESSENGER_LINK="";
 var ORDER_URL="https://wqngwiagcoehytfbexil.supabase.co/functions/v1/slambook-order";
@@ -284,7 +285,8 @@ document.getElementById('payf').addEventListener('submit',function(e){
  if(!file){er.textContent='Please attach your payment screenshot.';return;}
  if(file.size>5*1024*1024){er.textContent='The file is too big. Please use one under 5 MB.';return;}
  go.disabled=true;go.textContent='Sending...';
- fetch(ORDER_URL,{method:'POST',body:new FormData(f)}).then(function(r){return r.json().catch(function(){return{ok:false}})}).then(function(j){
+ var fd=new FormData(f),aff=window.affiliateCode&&affiliateCode();if(aff)fd.append('affiliate',aff);
+ fetch(ORDER_URL,{method:'POST',body:fd}).then(function(r){return r.json().catch(function(){return{ok:false}})}).then(function(j){
   if(!j.ok){var t={proof_type:'Please attach a photo (JPG, PNG, WEBP) or a PDF.',proof_size:'The file is too big. Please use one under 5 MB.',too_many:'Too many tries. Please wait a while and try again.'};er.textContent=t[j.reason]||'Could not send. Please check your internet and try again.';go.disabled=false;go.textContent='Send my payment';return;}
   document.getElementById('payform').style.display='none';document.getElementById('paydone').style.display='block';
   document.getElementById('payref').textContent=j.ref;

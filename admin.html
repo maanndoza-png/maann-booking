@@ -109,6 +109,7 @@ div.need{padding:8px}
   <main id="main" onclick="$('#side').classList.remove('open')"></main>
 </div>
 
+<script src="ref.js"></script>
 <script>
 const SITE_BASE = '';  // set to your hosting address, e.g. 'https://yourname.github.io/booking/' (leave empty if admin.html and index.html sit in the same folder)
 // ===== Supabase connection (plain fetch, no library). Publishable key is safe in the browser: row-level security protects the data. =====
@@ -350,7 +351,7 @@ const H = {
     const r = await A.sel('unlock_requests', 'order=created_at.desc&select=*,profiles(name,email,business_name)'); const urls = await A.signed(PROOF, r.map(x => x.proof_path).filter(Boolean)).catch(() => ({}));
     return r.map(x => ({ id: x.id, industry: x.industry, note: x.note, status: x.status, createdAt: String(x.created_at).slice(0, 16).replace('T', ' '), proofUrl: urls[x.proof_path] || '', name: x.profiles && x.profiles.name, email: x.profiles && x.profiles.email, businessName: x.profiles && x.profiles.business_name }));
   },
-  async resolveUnlock(p) { await A.rpc('admin_resolve_unlock', { p_request: p.id, p_approve: !!p.approve, p_months: num(p.months) || 1 }); return true; },
+  async resolveUnlock(p) { if (p.approve && (String(p.amount).trim() === '' || !(Number(p.amount) >= 0))) throw new Error('Enter the amount received (0 if free).'); await A.rpc('admin_resolve_unlock', { p_request: p.id, p_approve: !!p.approve, p_months: num(p.months) || 1, p_amount: p.approve ? p.amount : null }); return true; },
   // --- property listings ---
   async listings() { return (await A.sel('listings', 'active=eq.true&order=created_at.desc')).map(l => ({ id: l.id, title: l.title, location: l.location, listingType: l.listing_type, propertyType: l.property_type, price: l.price, bedrooms: l.bedrooms, bathrooms: l.bathrooms, floorArea: l.floor_area_sqm, lotArea: l.lot_area_sqm, description: l.description, images: l.images || [], videoUrl: l.video_url || '', status: l.status })); },
   async saveListing(l) {
@@ -410,7 +411,7 @@ const rpc = async (fn, ...a) => {
   if (fn === 'signupHost') {
     const d = a[0]; if (!clean(d.name) || !clean(d.businessName)) throw new Error('Please enter your name and business name.');
     if (['staycation', 'real_estate', 'business'].indexOf(d.businessType) < 0) throw new Error('Please choose your industry.');
-    await A.signUp(d.email, d.password, { role: 'host', name: clean(d.name, 80), business_name: clean(d.businessName, 80), phone: clean(d.phone, 30), business_type: d.businessType }); await A.signOut(); return true;
+    await A.signUp(d.email, d.password, { role: 'host', name: clean(d.name, 80), business_name: clean(d.businessName, 80), phone: clean(d.phone, 30), business_type: d.businessType, affiliate: (window.affiliateCode && affiliateCode()) || undefined }); await A.signOut(); return true;
   }
   throw new Error('Unknown action ' + fn);
 };
@@ -983,8 +984,8 @@ async function unlocks() {
     (l.map(r => `<div class="card"><div class="row"><b>${esc(r.name || '')} · ${esc(r.businessName || '')}</b>${stTag(r.status === 'approved' ? 'active' : r.status === 'pending' ? 'pending' : 'declined')}</div>
       <div class="mute">${esc(r.email || '')} · wants ${esc(IND_NAME[r.industry])} · ${esc(r.createdAt)}</div>${r.note ? `<div>${esc(r.note)}</div>` : ''}
       ${r.proofUrl ? `<a href="${esc(r.proofUrl)}" target="_blank" rel="noopener"><button class="btn sec sm" style="margin-top:6px">View proof</button></a>` : ''}
-      ${r.status === 'pending' ? `<div style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" id="mo_${esc(r.id)}" value="1" min="1" max="36" style="width:70px"> month(s)
-      <button class="btn ok sm" onclick="act('resolveUnlock',{id:'${esc(r.id)}',approve:true,months:$('#mo_${esc(r.id)}').value})">Approve</button><button class="btn bad sm" onclick="act('resolveUnlock',{id:'${esc(r.id)}',approve:false})">Decline</button></div>` : ''}</div>`).join('') || '<p class="mute">No requests yet.</p>');
+      ${r.status === 'pending' ? `<div style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" id="mo_${esc(r.id)}" value="1" min="1" max="36" style="width:70px"> month(s), received ₱<input type="number" id="am_${esc(r.id)}" value="${esc(SET.unlockPrice || '')}" min="0" step="0.01" placeholder="0" aria-label="Amount received in pesos" style="width:100px">
+      <button class="btn ok sm" onclick="act('resolveUnlock',{id:'${esc(r.id)}',approve:true,months:$('#mo_${esc(r.id)}').value,amount:$('#am_${esc(r.id)}').value})">Approve</button><button class="btn bad sm" onclick="act('resolveUnlock',{id:'${esc(r.id)}',approve:false})">Decline</button></div>` : ''}</div>`).join('') || '<p class="mute">No requests yet.</p>');
 }
 
 /* ===== My Website: four-page site designer ===== */

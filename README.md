@@ -7,3 +7,8 @@
 - The signing key lives only in Supabase Vault as `lighthouse_signing_key`. The app id in Lighthouse is `booking`.
 - See what is waiting or failing: `select id, sent_at, attempts, last_error from app_private.lighthouse_outbox order by created_at desc;`
 - `supabase/functions/slambook-order` is the source of that Edge Function. Run the SQL before deploying it, with JWT verification off.
+
+## Eastwood meetup RSVP (Jan 9, 2027)
+
+- `eastwood.html` is the page. `supabase/functions/meetup-rsvp` saves each RSVP in `public.meetup_rsvps` and emails it. Deploy it with JWT verification off.
+- The group chat link is `CHAT_URL` in that function. Change it there and redeploy the function; the page needs no change.

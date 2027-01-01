@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Group chat invite link. Leave empty until there is one; the page then shows the waiting text.
-const CHAT_URL = "";
+const CHAT_URL = "https://m.me/j/zTbeka5k7f9Zg7kW/";
 const OWNER_TO = "maanndoza@gmail.com";
 const EVENT = "eastwood-2027-01-09";
 const MAX_RSVPS = 500; // stops a bot from filling the table and the inbox

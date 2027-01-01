@@ -12,3 +12,4 @@
 
 - `eastwood.html` is the page. `supabase/functions/meetup-rsvp` saves each RSVP in `public.meetup_rsvps` and emails it. Deploy it with JWT verification off.
 - The group chat link is `CHAT_URL` in that function. Change it there and redeploy the function; the page needs no change.
+- 15 confirmed seats (`CAP`), then the waitlist. `meetup_rsvp_join` in the database enforces it. While anyone waits, a freed seat is not given to newcomers: set that person's `status` to `confirmed` by hand.

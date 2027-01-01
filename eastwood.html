@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Eastwood City Founders Meetup, Jan 9 | RSVP</title>
-<meta name="description" content="Free meetup for business owners. Saturday, January 9, 10:00 AM at Denny's Eastwood City. Save your seat.">
+<meta name="description" content="Free meetup, 15 Business Owners Only. Saturday, January 9, 10:00 AM at Denny's Eastwood City. Save your seat.">
 <meta property="og:title" content="Eastwood City Founders Meetup: save your seat">
-<meta property="og:description" content="Sat, Jan 9, 10:00 AM at Denny's Eastwood City. Free admission, order at the venue.">
+<meta property="og:description" content="Sat, Jan 9, 10:00 AM at Denny's Eastwood City. 15 Business Owners Only, strictly by RSVP. Free admission, order at the venue.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://eastwood-meetup.maann-booking.pages.dev/eastwood-img/share.jpg">
 <meta name="theme-color" content="#110a24">
@@ -28,6 +28,10 @@ h1 em{font-style:normal;color:var(--gold);display:block}
 .facts div{display:flex;gap:16px;padding:12px 0;border-bottom:1px solid #3a2b5c}
 .facts dt{color:var(--soft);flex:0 0 72px}.facts dd{margin:0;font-weight:700}
 .facts a{color:inherit;text-underline-offset:3px}
+.cap{margin:20px 0 0;padding:16px 18px;background:var(--gold);color:#170d2e;border-radius:10px}
+.cap b{display:block;font-size:21px;line-height:1.2;font-weight:800;text-transform:uppercase}
+.cap p{margin:6px 0 0}
+.cap .left{font-weight:800}
 .photo{display:block;width:100%;height:auto;border-block:4px solid var(--rule)}
 .why{margin:20px 0 0;padding:0;list-style:none;color:var(--soft)}
 .why li{padding:4px 0}
@@ -46,6 +50,7 @@ input[aria-invalid=true]{border-color:#b3261e}
 .say{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#f1ebfb;border-radius:8px;padding:10px 10px 10px 16px;font-weight:800;font-size:18px;margin:0}
 .say button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--plum);color:#fff;font:700 15px Montserrat,system-ui,sans-serif;cursor:pointer}
 .card .step{margin:20px 0 8px;color:var(--ink);font-weight:700}
+#dt:focus{outline:0}
 .hp{position:absolute;left:-9999px}
 footer{border-top:1px solid #3a2b5c;padding:20px 0 32px;color:var(--soft);font-size:14px}
 @media(min-width:860px){.main{grid-template-columns:1.15fr .85fr;gap:48px;align-items:start;padding-top:24px}.card{padding:32px 28px}.info{grid-column:1}.photo{grid-column:1}.card{grid-column:2;grid-row:1/span 2}}
@@ -62,12 +67,13 @@ footer{border-top:1px solid #3a2b5c;padding:20px 0 32px;color:var(--soft);font-s
 <div><dt>Where</dt><dd><a href="https://www.google.com/maps/search/?api=1&query=Denny%27s+Eastwood+City+Quezon+City" target="_blank" rel="noopener">Denny's Eastwood City</a></dd></div>
 <div><dt>Cost</dt><dd>Free admission, order at the venue</dd></div>
 </dl>
+<div class="cap"><b>15 Business Owners Only</b><p>Strictly by RSVP. A small group means quality conversations, and MaAnn can focus on your business problem.</p><p class="left" id="left" hidden></p></div>
 <ul class="why"><li>Network with fellow business owners</li><li>Discover practical AI solutions for business</li><li>Share ideas and collaborate with peers</li></ul>
 </section>
 <section class="card" id="card" aria-live="polite">
 <form id="f" novalidate>
-<h2>Save your seat</h2>
-<p>Get your RSVP code, then join the group chat.</p>
+<h2 id="ft">Save your seat</h2>
+<p id="fp">Get your RSVP code, then join the group chat.</p>
 <label for="n">Full name</label><input id="n" name="full_name" autocomplete="name" maxlength="100">
 <label for="e">Email</label><input id="e" name="email" type="email" autocomplete="email" maxlength="160">
 <label for="m">Mobile number</label><input id="m" name="mobile" type="tel" autocomplete="tel" maxlength="30" placeholder="0917 123 4567">
@@ -79,11 +85,13 @@ footer{border-top:1px solid #3a2b5c;padding:20px 0 32px;color:var(--soft);font-s
 <div id="done" hidden>
 <h2 id="dt" tabindex="-1">You're on the list!</h2>
 <p id="dm"></p>
+<div id="steps">
 <p class="step">1. Copy this message</p>
 <div class="say"><span id="msg">Meetup in Eastwood</span><button type="button" id="copy">Copy</button></div>
 <p class="step">2. Paste it in the group chat “Business AI - Jan 9”</p>
 <a class="btn" id="chat" style="margin-top:8px" hidden>Copy and open the group chat</a>
 <p id="wait" hidden>The chat link will appear here soon. Come back to this page on this phone to get it.</p>
+</div>
 </div>
 </section>
 <img class="photo" src="eastwood-img/group.jpg" width="864" height="422" alt="Business owners talking around a table at Denny's">
@@ -93,20 +101,24 @@ footer{border-top:1px solid #3a2b5c;padding:20px 0 32px;color:var(--soft);font-s
 <script>
 const API='https://wqngwiagcoehytfbexil.supabase.co/functions/v1/meetup-rsvp',KEY='eastwood-rsvp',$=i=>document.getElementById(i);
 const store={get(){try{return localStorage.getItem(KEY)}catch(e){return null}},set(v){try{localStorage.setItem(KEY,v)}catch(e){}}};
-const ERR={name:['n','Please enter your full name.'],mobile:['m','Please enter a valid mobile number.'],email:['e','Please enter a valid email address.'],full:[null,'RSVPs are full for this meetup.']};
+const ERR={name:['n','Please enter your full name.'],mobile:['m','Please enter a valid mobile number.'],email:['e','Please enter a valid email address.'],closed:[null,'Sign-ups for this meetup are closed.']};
 function fail(r){const[x,t]=ERR[r]||[null,'We could not save your RSVP. Please check your connection and try again.'];['n','m','e'].forEach(i=>$(i).setAttribute('aria-invalid',i===x));$('err').textContent=t;$('err').hidden=false;if(x)$(x).focus()}
 function copyMsg(){const t=$('msg').textContent;const ok=()=>{$('copy').textContent='Copied'};
  const old=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{if(document.execCommand('copy'))ok()}catch(e){}a.remove()};
  if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,old);else old()}
 function chatLink(u){const ok=/^https:\/\//.test(u||'');$('chat').hidden=!ok;$('wait').hidden=ok;if(ok)$('chat').href=u}
-function done(d){$('f').hidden=true;$('done').hidden=false;$('dm').textContent=(d.already?'This email already has an RSVP.':'Your RSVP code is '+d.ref+'.'+(d.emailed?' We sent the details to your email.':' Take a screenshot to keep it.'))+' See you Saturday, January 9, 10:00 AM at Denny\'s Eastwood City.';chatLink(d.chatUrl)}
+let waitlist=false;
+const label=()=>waitlist?'Join the waitlist':'RSVP for Jan 9';
+function seats(left){if(typeof left!=='number')return;waitlist=left<1;$('left').hidden=false;$('left').textContent=waitlist?'All 15 seats are taken. You can still join the waitlist.':left===1?'1 seat left':left+' seats left';
+ $('ft').textContent=waitlist?'Join the waitlist':'Save your seat';$('fp').textContent=waitlist?'All 15 seats are taken. MaAnn will contact you if a seat opens.':'Get your RSVP code, then join the group chat.';$('go').textContent=label()}
+function done(d){const w=d.status==='waitlist';$('dt').textContent=w?"You're on the waitlist":"You're on the list!";$('steps').hidden=w;$('f').hidden=true;$('done').hidden=false;$('dm').textContent=(d.already?(w?'This email is already on the waitlist.':'This email already has an RSVP.'):(w?'Your waitlist code is ':'Your RSVP code is ')+d.ref+'.'+(d.emailed?' We sent the details to your email.':' Take a screenshot to keep it.'))+(w?' All 15 seats are taken. MaAnn will contact you if a seat opens, so please wait for that before you go.':' See you Saturday, January 9, 10:00 AM at Denny\'s Eastwood City.');chatLink(d.chatUrl)}
 $('copy').onclick=copyMsg;$('chat').addEventListener('click',copyMsg);
 $('f').onsubmit=async ev=>{ev.preventDefault();$('err').hidden=true;const v=Object.fromEntries(new FormData(ev.target));
  if(v.full_name.trim().length<2)return fail('name');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email.trim()))return fail('email');if(!/^[+0-9][0-9 ()-]{6,}$/.test(v.mobile.trim()))return fail('mobile');
  $('go').disabled=true;$('go').textContent='Saving…';
- try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)}),d=await r.json();if(!d.ok)fail(d.reason);else{store.set(d.ref||'already');done(d);$('dt').focus();$('card').scrollIntoView({block:'start'})}}catch(e){fail()}
- $('go').disabled=false;$('go').textContent='RSVP for Jan 9'};
-const saved=store.get();if(saved){done(saved==='already'?{already:true}:{ref:saved});fetch(API).then(r=>r.json()).then(d=>chatLink(d.chatUrl)).catch(()=>{})}
+ try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...v,waitlist})}),d=await r.json();if(d.reason==='full'){seats(0);$('err').textContent='The last seat was just taken. Press the button again to join the waitlist.';$('err').hidden=false}else if(!d.ok)fail(d.reason);else{if(d.ref)store.set(d.ref);done(d);$('dt').focus();$('card').scrollIntoView({block:'start'})}}catch(e){fail()}
+ $('go').disabled=false;$('go').textContent=label()};
+const saved=store.get();fetch(API+(saved?'?ref='+encodeURIComponent(saved):'')).then(r=>r.json()).then(d=>{seats(d.left);if(d.status)done({ref:saved,status:d.status,chatUrl:d.chatUrl})}).catch(()=>{});
 </script>
 </body>
 </html>

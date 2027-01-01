@@ -4,7 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const CHAT_URL = "https://m.me/j/zTbeka5k7f9Zg7kW/";
 const OWNER_TO = "maanndoza@gmail.com";
 const EVENT = "eastwood-2027-01-09";
-const MAX_RSVPS = 500; // stops a bot from filling the table and the inbox
+const CAP = 15; // confirmed seats; after that people can only join the waitlist
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -26,26 +26,31 @@ const wrap = (title: string, rows: [string, string][], foot: string) =>
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method === "GET") return json({ ok: true, chatUrl: CHAT_URL });
-  if (req.method !== "POST") return json({ ok: false, reason: "method" }, 405);
+  if (req.method !== "GET" && req.method !== "POST") return json({ ok: false, reason: "method" }, 405);
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   try {
+    if (req.method === "GET") { // seats left, and with ?ref= the status of that RSVP
+      const { data, error } = await db.from("meetup_rsvps").select("ref, status").eq("event", EVENT);
+      if (error) throw error;
+      const confirmed = data.filter((r) => r.status === "confirmed").length, ref = new URL(req.url).searchParams.get("ref");
+      const status = ref ? data.find((r) => r.ref === ref)?.status ?? null : null;
+      return json({ ok: true, cap: CAP, left: confirmed < data.length ? 0 : Math.max(0, CAP - confirmed), status, chatUrl: status === "confirmed" ? CHAT_URL : "" });
+    }
     const b = await req.json();
-    if (field(b.website, 50)) return json({ ok: true, ref: "EW-000000", chatUrl: "" }); // honeypot
+    if (field(b.website, 50)) return json({ ok: true, ref: "EW-000000", status: "confirmed", chatUrl: "" }); // honeypot
     const full_name = field(b.full_name, 100), email = field(b.email, 160).toLowerCase(), mobile = field(b.mobile, 30), business = field(b.business, 160);
     if (full_name.length < 2) return json({ ok: false, reason: "name" }, 400);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, reason: "email" }, 400);
     if (!/^[+0-9][0-9 ()-]{6,}$/.test(mobile)) return json({ ok: false, reason: "mobile" }, 400);
 
-    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-    const { count, error: countErr } = await db.from("meetup_rsvps").select("id", { count: "exact", head: true }).eq("event", EVENT);
-    if (countErr) return json({ ok: false, reason: "save_failed" }, 500);
-    if ((count ?? 0) >= MAX_RSVPS) return json({ ok: false, reason: "full" }, 429);
-
     const ref = "EW-" + crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase();
-    const ins = await db.from("meetup_rsvps").insert({ event: EVENT, ref, full_name, email, mobile, business: business || null });
+    const { data: res, error } = await db.rpc("meetup_rsvp_join", { p_event: EVENT, p_cap: CAP, p_ref: ref, p_name: full_name, p_email: email, p_mobile: mobile, p_business: business || null, p_waitlist: b.waitlist === true });
+    if (error) { console.error("join", error.message); return json({ ok: false, reason: "save_failed" }, 500); }
+    if (res.result === "closed") return json({ ok: false, reason: "closed" }, 429);
+    if (res.result === "full") return json({ ok: false, reason: "full" }, 409); // the page then offers the waitlist
+    const status: string = res.status, waiting = status === "waitlist", chatUrl = waiting ? "" : CHAT_URL;
     // Same email again: already on the list, so no second email and no details given back.
-    if (ins.error?.code === "23505") return json({ ok: true, already: true, chatUrl: CHAT_URL });
-    if (ins.error) { console.error("insert", ins.error.message); return json({ ok: false, reason: "save_failed" }, 500); }
+    if (res.result === "already") return json({ ok: true, already: true, status, chatUrl });
 
     const key = Deno.env.get("RESEND_API_KEY");
     let emailed = false;
@@ -53,16 +58,16 @@ Deno.serve(async (req) => {
       const addr = /<([^>]+)>/.exec(Deno.env.get("RESEND_FROM") ?? "")?.[1] ?? Deno.env.get("RESEND_FROM") ?? "onboarding@resend.dev";
       const from = `Business AI Philippines <${addr}>`;
       const [owner_emailed, guest_emailed] = await Promise.all([
-        send(key, from, OWNER_TO, `New RSVP: ${full_name} (Eastwood meetup, Jan 9)`,
-          wrap("New RSVP for the Eastwood meetup", [["Name", full_name], ["Mobile", mobile], ["Email", email], ["Business", business], ["RSVP code", ref], ["Total RSVPs", String((count ?? 0) + 1)]], `<p style="color:#666">Reply to this email to write to them directly.</p>`), email),
-        send(key, from, email, `Your RSVP for the Eastwood City Founders Meetup (${ref})`,
-          wrap("You're on the list!", [["Event", "Eastwood City Founders Meetup"], ["When", "Saturday, January 9, 2027, 10:00 AM"], ["Where", "Denny's Eastwood City"], ["Admission", "Free, order at the venue"], ["RSVP code", ref]],
-            (CHAT_URL ? `<p style="margin:18px 0"><a href="${esc(CHAT_URL)}" style="background:#f2c230;color:#170d2e;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Join the group chat</a></p><p>Then say <b>Meetup in Eastwood</b> in the chat.</p>` : "") +
+        send(key, from, OWNER_TO, `${waiting ? "Waitlist" : "New RSVP"}: ${full_name} (Eastwood meetup, Jan 9)`,
+          wrap(waiting ? "New waitlist sign-up for the Eastwood meetup" : "New RSVP for the Eastwood meetup", [["Name", full_name], ["Mobile", mobile], ["Email", email], ["Business", business], ["RSVP code", ref], ["Confirmed", `${res.confirmed} of ${CAP}`], ["Waitlist", String(res.waitlist)]], `<p style="color:#666">Reply to this email to write to them directly.</p>`), email),
+        send(key, from, email, waiting ? `You're on the waitlist: Eastwood City Founders Meetup (${ref})` : `Your RSVP for the Eastwood City Founders Meetup (${ref})`,
+          wrap(waiting ? "You're on the waitlist" : "You're on the list!", [["Event", "Eastwood City Founders Meetup"], ["When", "Saturday, January 9, 2027, 10:00 AM"], ["Where", "Denny's Eastwood City"], ["Admission", "Free, order at the venue"], ["RSVP code", ref]],
+            (waiting ? `<p>All ${CAP} seats are taken. MaAnn will contact you if a seat opens.</p>` : chatUrl ? `<p style="margin:18px 0"><a href="${esc(chatUrl)}" style="background:#f2c230;color:#170d2e;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Join the group chat</a></p><p>Then say <b>Meetup in Eastwood</b> in the chat.</p>` : "") +
             `<p style="color:#666">Can't make it or have a question? Just reply to this email.</p>`), OWNER_TO),
       ]);
       emailed = guest_emailed;
       await db.from("meetup_rsvps").update({ owner_emailed, guest_emailed }).eq("ref", ref);
     }
-    return json({ ok: true, ref, emailed, chatUrl: CHAT_URL });
+    return json({ ok: true, ref, status, emailed, chatUrl });
   } catch (e) { console.error(String(e)); return json({ ok: false, reason: "error" }, 500); }
 });

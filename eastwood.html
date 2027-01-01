@@ -67,11 +67,10 @@ footer{border-top:1px solid #3a2b5c;padding:20px 0 32px;color:var(--soft);font-s
 <section class="card" id="card" aria-live="polite">
 <form id="f" novalidate>
 <h2>Save your seat</h2>
-<p>We'll email your RSVP, then take you to the group chat.</p>
+<p>Get your RSVP code, then join the group chat.</p>
 <label for="n">Full name</label><input id="n" name="full_name" autocomplete="name" maxlength="100">
-<label for="m">Mobile number</label><input id="m" name="mobile" type="tel" autocomplete="tel" maxlength="30" placeholder="0917 123 4567">
 <label for="e">Email</label><input id="e" name="email" type="email" autocomplete="email" maxlength="160">
-<label for="b">Your business <small>(optional)</small></label><input id="b" name="business" autocomplete="organization" maxlength="160">
+<label for="m">Mobile number</label><input id="m" name="mobile" type="tel" autocomplete="tel" maxlength="30" placeholder="0917 123 4567">
 <div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off" aria-label="Leave empty"></div>
 <p class="err" id="err" role="alert" hidden></p>
 <button class="btn" id="go">RSVP for Jan 9</button>
@@ -103,7 +102,7 @@ function chatLink(u){const ok=/^https:\/\//.test(u||'');$('chat').hidden=!ok;$('
 function done(d){$('f').hidden=true;$('done').hidden=false;$('dm').textContent=(d.already?'This email already has an RSVP.':'Your RSVP code is '+d.ref+'.'+(d.emailed?' We sent the details to your email.':' Take a screenshot to keep it.'))+' See you Saturday, January 9, 10:00 AM at Denny\'s Eastwood City.';chatLink(d.chatUrl)}
 $('copy').onclick=copyMsg;$('chat').addEventListener('click',copyMsg);
 $('f').onsubmit=async ev=>{ev.preventDefault();$('err').hidden=true;const v=Object.fromEntries(new FormData(ev.target));
- if(v.full_name.trim().length<2)return fail('name');if(!/^[+0-9][0-9 ()-]{6,}$/.test(v.mobile.trim()))return fail('mobile');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email.trim()))return fail('email');
+ if(v.full_name.trim().length<2)return fail('name');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email.trim()))return fail('email');if(!/^[+0-9][0-9 ()-]{6,}$/.test(v.mobile.trim()))return fail('mobile');
  $('go').disabled=true;$('go').textContent='Saving…';
  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)}),d=await r.json();if(!d.ok)fail(d.reason);else{store.set(d.ref||'already');done(d);$('dt').focus();$('card').scrollIntoView({block:'start'})}}catch(e){fail()}
  $('go').disabled=false;$('go').textContent='RSVP for Jan 9'};
